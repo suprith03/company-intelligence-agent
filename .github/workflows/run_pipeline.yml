@@ -1,0 +1,18 @@
+name: Trigger pipeline
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger deployed service
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          PIPELINE_API_KEY: ${{ secrets.PIPELINE_API_KEY }}
+        run: |
+          test -n "$APP_URL" && test -n "$PIPELINE_API_KEY"
+          curl --fail-with-body --silent --show-error --retry 3 --retry-delay 5 --max-time 150 -X POST -H "X-API-Key: $PIPELINE_API_KEY" "${APP_URL%/}/api/pipeline/run?trigger_type=github_action"
