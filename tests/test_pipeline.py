@@ -151,3 +151,16 @@ def test_provider_database_url_uses_asyncpg():
     assert url.host == "db.example"
     assert url.password == "secret"
     assert async_database_url("sqlite+aiosqlite:///:memory:").drivername == "sqlite+aiosqlite"
+
+
+def test_verified_tls_uses_system_trust_store():
+    import ssl
+
+    from app.db import async_database_url, database_connection_options
+
+    url = async_database_url("postgresql://user:pass@db.example:5432/db?ssl=verify-full")
+    normalized, options = database_connection_options(url)
+    assert "ssl" not in normalized.query
+    assert isinstance(options["ssl"], ssl.SSLContext)
+    assert options["ssl"].check_hostname
+    assert options["ssl"].verify_mode == ssl.CERT_REQUIRED
